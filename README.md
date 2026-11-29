@@ -1,5 +1,7 @@
 # AppFaders
 
+**Effectively paused - several new OSS projects now available, like Faders.**
+
 [![Platform](https://img.shields.io/badge/platform-macOS%2026+-blue)](https://developer.apple.com/macos/)
 [![Swift](https://img.shields.io/badge/Swift-6.2-orange)](https://swift.org)
 [![License](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE.md)
