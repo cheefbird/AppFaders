@@ -54,12 +54,12 @@ jobs:
     timeout-minutes: 60
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+    - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
       with:
         languages: swift
         build-mode: manual
     - run: swift build --arch arm64
-    - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+    - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
       with:
         category: "/language:swift"
 
@@ -71,13 +71,13 @@ jobs:
     timeout-minutes: 60
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+    - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
       with:
         languages: c-cpp
         build-mode: manual
     # the only C code is the HAL bridge; building just that target skips tracing all the Swift
     - run: swift build --arch arm64 --target AppFadersDriverBridge
-    - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+    - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
       with:
         category: "/language:c-cpp"
 
@@ -89,10 +89,10 @@ jobs:
     timeout-minutes: 60
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-    - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+    - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
       with:
         languages: actions
         build-mode: none
-    - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+    - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
       with:
         category: "/language:actions"
