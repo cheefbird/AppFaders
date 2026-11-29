@@ -1,4 +1,4 @@
-@preconcurrency import CAAudioHardware
+import CAAudioHardware
 import Foundation
 import os.log
 
@@ -38,19 +38,19 @@ final class DeviceManager: Sendable {
 
   /// an async stream of notifications for device list changes
   var deviceListUpdates: AsyncStream<Void> {
-    AsyncStream { continuation in
+    // a pending signal already means "re-check", so coalesce bursts into one
+    AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
       do {
-        try AudioSystem.instance.whenSelectorChanges(.devices) { _ in
+        let observation = try AudioSystem.instance.observe(.devices) { _ in
           continuation.yield()
+        }
+        // the HAL listener lives as long as the observation; onTermination owns it
+        continuation.onTermination = { @Sendable _ in
+          try? observation.invalidate()
         }
       } catch {
         os_log(.error, log: log, "Failed to subscribe to device list changes: %@", error as CVarArg)
         continuation.finish()
-      }
-
-      continuation.onTermination = { @Sendable _ in
-        // To stop observing, CAAudioHardware expects passing nil to the block
-        try? AudioSystem.instance.whenSelectorChanges(.devices, perform: nil)
       }
     }
   }
