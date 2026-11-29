@@ -384,9 +384,6 @@ public func driverStartIO(deviceID: AudioObjectID, clientID: UInt32) -> OSStatus
   )
   guard transition == .first else { return noErr }
 
-  DeviceClock.shared.start(
-    sampleRate: VirtualDevice.shared.getSampleRate(), hostTime: mach_absolute_time()
-  )
   VirtualStream.shared.setActive(true)
   VirtualDevice.shared.setRunning(true)
 
@@ -394,6 +391,13 @@ public func driverStartIO(deviceID: AudioObjectID, clientID: UInt32) -> OSStatus
   if status != noErr {
     os_log(.error, log: log, "StartIO: PassthroughEngine.start() failed: %d", status)
   }
+
+  // anchor after passthrough start, which can block (~60 s on the first StartIO after a
+  // coreaudiod restart), so the timeline begins when IO actually begins. Still inside StartIO,
+  // so the clock is published before the HAL's first GetZeroTimeStamp.
+  DeviceClock.shared.start(
+    sampleRate: VirtualDevice.shared.getSampleRate(), hostTime: mach_absolute_time()
+  )
 
   return noErr
 }

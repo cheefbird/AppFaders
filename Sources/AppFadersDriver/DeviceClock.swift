@@ -7,7 +7,10 @@
 
 import CoreAudio
 import Darwin
+import os.log
 import Synchronization
+
+private let log = OSLog(subsystem: "com.fbreidenbach.appfaders.driver", category: "DeviceClock")
 
 /// one zero timestamp as reported to the HAL
 struct ZeroTimeStamp: Equatable {
@@ -63,6 +66,11 @@ final class DeviceClock: Sendable {
 
   /// anchor a new timeline at `hostTime` (call on the 0→1 StartIO, never on the IO thread)
   func start(sampleRate: Float64, hostTime: UInt64) {
+    // a bad rate would trap in the UInt32/UInt64 conversions and take down the driver host
+    guard sampleRate.isFinite, sampleRate >= 1, sampleRate <= Float64(UInt32.max) else {
+      os_log(.error, log: log, "start: invalid sample rate %f, clock not started", sampleRate)
+      return
+    }
     let frames = UInt32(sampleRate)
     period.store(frames, ordering: .relaxed)
     anchorHostTime.store(hostTime, ordering: .relaxed)

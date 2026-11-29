@@ -119,7 +119,31 @@ struct DeviceClockTests {
     #expect(stamp.hostTime == 2000 + ticks48k)
   }
 
+  @Test(arguments: [0.0, -48000.0, Float64.nan, Float64.infinity, 1e12])
+  func `start ignores an invalid sample rate and leaves the clock unstarted`(rate: Float64) {
+    let clock = DeviceClock()
+    clock.start(sampleRate: rate, hostTime: 5000)
+    #expect(clock.zeroTimeStamp(now: 9000) == ZeroTimeStamp(sampleTime: 0, hostTime: 0, seed: 0))
+  }
+
   // MARK: - C export
+
+  @Test
+  func `get zero timestamp writes the shared clock stamp to each out pointer`() {
+    let anchor = mach_absolute_time()
+    DeviceClock.shared.start(sampleRate: 48000, hostTime: anchor)
+    let expectedSeed = DeviceClock.shared.zeroTimeStamp(now: anchor).seed
+    var sampleTime: Float64 = -1
+    var hostTime: UInt64 = .max
+    var seed: UInt64 = .max
+    let status = driverGetZeroTimeStamp(
+      deviceID: 2, clientID: 0, outSampleTime: &sampleTime, outHostTime: &hostTime, outSeed: &seed
+    )
+    #expect(status == noErr)
+    #expect(sampleTime == 0)
+    #expect(hostTime == anchor)
+    #expect(seed == expectedSeed)
+  }
 
   @Test
   func `get zero timestamp tolerates null out pointers`() {
