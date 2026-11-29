@@ -13,8 +13,9 @@ private let log = OSLog(
 
 // MARK: - Missing CoreAudio Constants
 
-/// HAL plug-in IO operation type - not bridged to Swift
-private let kAudioServerPlugInIOOperationWriteMix: UInt32 = 2
+/// HAL plug-in IO operation type - not bridged to Swift. The SDK value is the four-char code
+/// 'rite' (AudioServerPlugIn.h), not a small integer
+private let kAudioServerPlugInIOOperationWriteMix: UInt32 = 0x7269_7465
 
 // MARK: - Ring Buffer
 

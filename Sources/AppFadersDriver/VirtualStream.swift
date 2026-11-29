@@ -371,10 +371,19 @@ public func streamSetPropertyData(
   return VirtualStream.shared.setPropertyData(address: address, data: data, size: dataSize)
 }
 
-/// called when IO starts
+/// clients with IO running - device IO starts on the first StartIO and stops on the last StopIO
+private let ioClients = IOClientCounter()
+
+/// called when a client starts IO
 @_cdecl("AppFadersDriver_StartIO")
 public func driverStartIO(deviceID: AudioObjectID, clientID: UInt32) -> OSStatus {
-  os_log(.info, log: log, "StartIO: device=%u client=%u", deviceID, clientID)
+  let transition = ioClients.start()
+  os_log(
+    .info, log: log, "StartIO: device=%u client=%u clients=%ld",
+    deviceID, clientID, ioClients.count
+  )
+  guard transition == .first else { return noErr }
+
   VirtualStream.shared.setActive(true)
   VirtualDevice.shared.setRunning(true)
 
@@ -383,13 +392,34 @@ public func driverStartIO(deviceID: AudioObjectID, clientID: UInt32) -> OSStatus
     os_log(.error, log: log, "StartIO: PassthroughEngine.start() failed: %d", status)
   }
 
+  // anchor after passthrough start, which can block (~60 s on the first StartIO after a
+  // coreaudiod restart), so the timeline begins when IO actually begins. Still inside StartIO,
+  // so the clock is published before the HAL's first GetZeroTimeStamp.
+  DeviceClock.shared.start(
+    sampleRate: VirtualDevice.shared.getSampleRate(), hostTime: mach_absolute_time()
+  )
+
   return noErr
 }
 
-/// called when IO stops
+/// called when a client stops IO
 @_cdecl("AppFadersDriver_StopIO")
 public func driverStopIO(deviceID: AudioObjectID, clientID: UInt32) -> OSStatus {
-  os_log(.info, log: log, "StopIO: device=%u client=%u", deviceID, clientID)
+  let transition = ioClients.stop()
+  os_log(
+    .info, log: log, "StopIO: device=%u client=%u clients=%ld",
+    deviceID, clientID, ioClients.count
+  )
+  switch transition {
+  case .last:
+    break
+  case .ignored:
+    os_log(.error, log: log, "StopIO with no active clients")
+    return noErr
+  case .first, .none:
+    return noErr
+  }
+
   VirtualStream.shared.setActive(false)
   VirtualDevice.shared.setRunning(false)
 

@@ -28,9 +28,6 @@ private let kAudioObjectPropertyCustomPropertyInfoList = AudioObjectPropertySele
 private let kAudioDevicePropertyControlList = AudioObjectPropertySelector(
   fourCharCode("ctrl")
 )
-private let kAudioClockDevicePropertyClockDomain = AudioObjectPropertySelector(
-  fourCharCode("clk#")
-)
 
 private func fourCharCode(_ string: String) -> UInt32 {
   var result: UInt32 = 0
@@ -208,7 +205,7 @@ final class VirtualDevice: @unchecked Sendable {
          kAudioPlugInPropertyDeviceList,
          kAudioPlugInPropertyTranslateUIDToDevice,
          kAudioPlugInPropertyResourceBundle,
-         kAudioClockDevicePropertyClockDomain:
+         kAudioPlugInPropertyClockDeviceList:
       true
     default:
       false
@@ -237,7 +234,8 @@ final class VirtualDevice: @unchecked Sendable {
       UInt32(MemoryLayout<AudioObjectID>.size) // one device
 
     case kAudioObjectPropertyCustomPropertyInfoList,
-         kAudioPlugInPropertyBoxList:
+         kAudioPlugInPropertyBoxList,
+         kAudioPlugInPropertyClockDeviceList:
       0 // empty lists
 
     case kAudioPlugInPropertyTranslateUIDToBox:
@@ -248,9 +246,6 @@ final class VirtualDevice: @unchecked Sendable {
 
     case kAudioPlugInPropertyResourceBundle:
       UInt32(MemoryLayout<CFString>.size)
-
-    case kAudioClockDevicePropertyClockDomain:
-      UInt32(MemoryLayout<UInt32>.size)
 
     default:
       nil
@@ -287,7 +282,8 @@ final class VirtualDevice: @unchecked Sendable {
               UInt32(MemoryLayout<AudioObjectID>.size))
 
     case kAudioObjectPropertyCustomPropertyInfoList,
-         kAudioPlugInPropertyBoxList:
+         kAudioPlugInPropertyBoxList,
+         kAudioPlugInPropertyClockDeviceList:
       // empty lists
       return (Data(), 0)
 
@@ -305,11 +301,6 @@ final class VirtualDevice: @unchecked Sendable {
 
     case kAudioPlugInPropertyResourceBundle:
       return cfStringPropertyData(resourceBundle)
-
-    case kAudioClockDevicePropertyClockDomain:
-      var domain: UInt32 = 0
-      return (Data(bytes: &domain, count: MemoryLayout<UInt32>.size),
-              UInt32(MemoryLayout<UInt32>.size))
 
     default:
       return nil
@@ -537,6 +528,12 @@ final class VirtualDevice: @unchecked Sendable {
     isRunning = running
     lock.unlock()
     os_log(.info, log: log, "device running: %{public}@", running ? "true" : "false")
+  }
+
+  func getSampleRate() -> Float64 {
+    lock.lock()
+    defer { lock.unlock() }
+    return sampleRate
   }
 
   func setSampleRate(_ rate: Float64) {
