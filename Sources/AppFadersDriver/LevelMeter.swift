@@ -50,7 +50,9 @@ final class LevelMeter: Sendable {
         desired: value.bitPattern,
         ordering: .relaxed
       )
-      if exchanged { return }
+      if exchanged {
+        return
+      }
       current = original
     }
   }

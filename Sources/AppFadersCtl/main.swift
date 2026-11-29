@@ -42,7 +42,7 @@ do {
     try await bridge.setAppVolume(bundleID: bundleID, volume: volume)
     print(format(bundleID, volume))
   case let .get(bundleID):
-    print(format(bundleID, try await bridge.getAppVolume(bundleID: bundleID)))
+    try await print(format(bundleID, bridge.getAppVolume(bundleID: bundleID)))
   case .list:
     let volumes = try await bridge.getAllVolumes()
     if volumes.isEmpty {

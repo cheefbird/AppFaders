@@ -132,7 +132,8 @@ final class PassthroughEngine: @unchecked Sendable {
   #if DEBUG
     /// output level meter, logged at 1 Hz while IO runs (debug builds only)
     let meter = LevelMeter()
-    /// IO activity counters for the meter log: output IOProc callbacks and frames written in by WriteMix
+    /// IO activity counters for the meter log: output IOProc callbacks and frames written in by
+    /// WriteMix
     let outputCallbacks = Atomic<Int>(0)
     let writeMixFrames = Atomic<Int>(0)
     private var meterTimer: DispatchSourceTimer?
@@ -279,6 +280,7 @@ final class PassthroughEngine: @unchecked Sendable {
   }
 
   #if DEBUG
+
     // MARK: - Debug Metering
 
     /// log the meter's maxima once per second on a non-RT queue (call with lock held)
@@ -366,11 +368,7 @@ public func driverDoIOOperation(
   ioSecondaryBuffer: UnsafeMutableRawPointer?
 ) -> OSStatus {
   // we only handle WriteMix operation (apps writing audio to our device)
-  guard operationID == kAudioServerPlugInIOOperationWriteMix else {
-    return noErr
-  }
-
-  guard let buffer = ioMainBuffer else {
+  guard operationID == kAudioServerPlugInIOOperationWriteMix, let buffer = ioMainBuffer else {
     return noErr
   }
 
