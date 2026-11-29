@@ -79,21 +79,25 @@ Scripts/install-driver.sh
 Scripts/uninstall-driver.sh
 ```
 
-### Try a Tart VM
+### Develop in a Tart VM
+
+Driver work happens in a disposable macOS VM so installs and `coreaudiod` restarts never touch the host. Everything runs from the host via `tart exec`; no login, SSH, or GUI needed.
 
 ```sh
-# Install Tart if needed
+# One-time setup
 brew install cirruslabs/cli/tart
+tart clone ghcr.io/cirruslabs/macos-tahoe-base:latest appfaders-dev   # ~33 GB; base image has the guest agent
+Scripts/vm/up.sh                # boot headless (repo mounted read-only)
+Scripts/vm/provision.sh         # install sox, check sudo/audio
+Scripts/vm/reset.sh --snapshot  # save appfaders-dev-clean
 
-# Clone a macOS Tahoe vanilla image (~21.7 GB)
-tart clone ghcr.io/cirruslabs/macos-tahoe-vanilla:latest appfaders-test
+# Dev loop
+Scripts/vm/up.sh                # boot if needed
+Scripts/vm/deploy.sh            # swift build on host → install in VM → RESULT: PASS/FAIL
+Scripts/vm/logs.sh --last 2m    # AppFaders logs from the VM
 
-# Build the project then boot the VM with directory mounted
-swift build
-tart run --dir=appfaders:~/Developer/AppFaders:ro appfaders-test
-
-# Inside the VM (login: admin/admin), open Terminal and run:
-bash "/Volumes/My Shared Files/appfaders/Scripts/vm-spike.sh"
+# Start over
+Scripts/vm/reset.sh             # re-clone appfaders-dev from appfaders-dev-clean
 ```
 
 ---
