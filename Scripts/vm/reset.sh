@@ -9,11 +9,21 @@ set -euo pipefail
 # shellcheck source=common.sh
 source "$(dirname "$0")/common.sh"
 
+STOP_TIMEOUT="${STOP_TIMEOUT:-30}"
+
+# stop_vm — stop $VM and wait until tart reports it stopped; exit 1 if it won't
 stop_vm() {
-  if [[ "$(vm_state "$VM")" == "running" ]]; then
-    info "Stopping $VM..."
-    tart stop "$VM" >/dev/null 2>&1 || true
-  fi
+  [[ "$(vm_state "$VM")" == "running" ]] || return 0
+  info "Stopping $VM..."
+  tart stop "$VM" >/dev/null 2>&1 || true
+  local deadline=$((SECONDS + STOP_TIMEOUT))
+  while [[ "$(vm_state "$VM")" == "running" ]]; do
+    if ((SECONDS >= deadline)); then
+      fail "$VM still running after ${STOP_TIMEOUT}s — not touching any VMs"
+      exit 1
+    fi
+    sleep 1
+  done
 }
 
 case "${1:-}" in
@@ -23,11 +33,19 @@ case "${1:-}" in
       exit 1
     fi
     stop_vm
+    # clone to a temp name first so a failed clone never costs the existing snapshot
+    TMP_CLEAN="$CLEAN-new"
+    if vm_exists "$TMP_CLEAN"; then
+      tart delete "$TMP_CLEAN"
+    fi
+    if ! tart clone "$VM" "$TMP_CLEAN"; then
+      fail "clone failed — existing $CLEAN left untouched"
+      exit 1
+    fi
     if vm_exists "$CLEAN"; then
-      info "Deleting old $CLEAN..."
       tart delete "$CLEAN"
     fi
-    tart clone "$VM" "$CLEAN"
+    tart rename "$TMP_CLEAN" "$CLEAN"
     info "Snapshot taken: $CLEAN"
     ;;
   "")

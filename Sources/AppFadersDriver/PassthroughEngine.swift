@@ -285,7 +285,10 @@ final class PassthroughEngine: @unchecked Sendable {
 
     /// log the meter's maxima once per second on a non-RT queue (call with lock held)
     private func startMeterLogging() {
+      // start each IO run from zero; otherwise the first line carries the previous run's tail
       _ = meter.drain()
+      _ = outputCallbacks.exchange(0, ordering: .relaxed)
+      _ = writeMixFrames.exchange(0, ordering: .relaxed)
       let timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
       timer.schedule(deadline: .now() + 1, repeating: 1)
       timer.setEventHandler { [self] in

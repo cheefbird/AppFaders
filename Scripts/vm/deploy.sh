@@ -22,7 +22,7 @@ if ! (cd "$REPO_HOST" && swift build); then
   exit 1
 fi
 
-BUNDLE_SRC=$(find "$REPO_HOST/.build/plugins" -path "*BundleAssembler/AppFadersDriver.driver" -type d 2>/dev/null | head -1)
+BUNDLE_SRC=$(find "$REPO_HOST/.build/plugins" -path "*BundleAssembler/AppFadersDriver.driver" -type d 2>/dev/null | head -1 || true)
 if [[ -z "$BUNDLE_SRC" ]]; then
   fail "driver bundle skeleton not found (BundleAssembler output missing)"
   exit 1

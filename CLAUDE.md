@@ -10,7 +10,9 @@ AppFaders is a per-app volume mixer for macOS 26+ (Apple Silicon): a menu bar ap
 swift build                          # debug build (the driver needs DEBUG for its level meter)
 swift test                           # all suites (Swift Testing; CI runs exactly build + test on macos-26)
 swift test --filter LevelMeter       # one suite (--filter is a regex over Module.Type/testName())
-swift test --filter "CtlCommandTests/parseSet\("   # one test
+swift test --filter "CtlCommandTests/.parses set with"   # one test; see exact IDs with --list-tests
+                                     # (swiftformat rewrites test names to `raw identifiers`; a filter that
+                                     #  matches nothing only warns and still exits 0)
 swiftformat .                        # formatter, configured by .swiftformat (2-space indent, 100 cols); not enforced in CI
 swift run AppFaders                  # menu bar app (needs the helper + driver installed to do anything)
 ```
@@ -74,7 +76,7 @@ AppFaders (menu bar, user)  ──XPC──►  AppFadersHelper (LaunchDaemon, r
 The UI → helper → driver-cache control path works. **No audio is processed yet.** Known blockers, in dependency order:
 
 1. `PlugIn_GetZeroTimeStamp` (`PlugInInterface.c`) is a stub returning 0/0. The device clock never advances, so the HAL never delivers `WriteMix` (meter shows `writeMixFrames=0`).
-2. `PassthroughEngine.start()` looks up the *default output device* at StartIO. Once AppFaders is the default output, that lookup returns AppFaders itself. The lookup also blocks about 60 s on the first StartIO after a coreaudiod restart.
+2. `PassthroughEngine.start()` looks up the *default output device* at StartIO. Once AppFaders is the default output, that lookup returns AppFaders itself. That lookup is a HAL client call made from inside the driver's host process (`HALC_ProxySystem::GetObjectInfo` errors). It blocks about 60 s on the first StartIO after a coreaudiod restart, and a StartIO that arrives while coreaudiod is still starting can wedge the device permanently. `deploy.sh` recovers from that by SIGKILLing the driver host and coreaudiod.
 3. No per-app gain. The driver only handles `WriteMix`, which is post-mix. Per-app gain needs per-client `ProcessOutput` plus client→PID→bundle-ID tracking (`TODO(task6)` in `PlugInInterface.c`).
 4. The app doesn't switch the system default output to AppFaders and back. `AppAudioMonitor` lists every regular app, not just apps playing audio. `host.PropertiesChanged` isn't implemented (`TODO(task9)`).
 
