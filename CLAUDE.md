@@ -79,17 +79,16 @@ AppFaders (menu bar, user)  ──XPC──►  AppFadersHelper (LaunchDaemon, r
 
 ## Current state (verified 2026-11-28 in the VM)
 
-The UI → helper → driver-cache control path works. **No audio is processed yet.** Known blockers, in dependency order:
+The UI → helper → driver-cache control path works, and audio reaches the driver: `DeviceClock` drives `GetZeroTimeStamp`, and `tone.sh 3 0.5` meters `writeMixFrames≈48000/s peak=0.5000 rms≈0.359` (verified 2026-11-28 in the VM). StartIO/StopIO are reference-counted (`IOClientCounter`), but the HAL issues one StartIO per device IO session, not per client: a second client joining running IO only gets `AddDeviceClient`/`RemoveDeviceClient`. Known blockers, in dependency order:
 
-1. `PlugIn_GetZeroTimeStamp` (`PlugInInterface.c`) is a stub returning 0/0. The device clock never advances, so the HAL never delivers `WriteMix` (meter shows `writeMixFrames=0`).
-2. `PassthroughEngine.start()` looks up the *default output device* at StartIO. Once AppFaders is the default output, that lookup returns AppFaders itself. That lookup is a HAL client call made from inside the driver's host process (`HALC_ProxySystem::GetObjectInfo` errors). It blocks about 60 s on the first StartIO after a coreaudiod restart, and a StartIO that arrives while coreaudiod is still starting can wedge the device permanently. `deploy.sh` recovers from that by SIGKILLing the driver host and coreaudiod.
-3. No per-app gain. The driver only handles `WriteMix`, which is post-mix. Per-app gain needs per-client `ProcessOutput` plus client→PID→bundle-ID tracking (`TODO(task6)` in `PlugInInterface.c`).
-4. The app doesn't switch the system default output to AppFaders and back. `AppAudioMonitor` lists every regular app, not just apps playing audio. `host.PropertiesChanged` isn't implemented (`TODO(task9)`).
+1. `PassthroughEngine.start()` looks up the *default output device* at StartIO. Once AppFaders is the default output, that lookup returns AppFaders itself. That lookup is a HAL client call made from inside the driver's host process (`HALC_ProxySystem::GetObjectInfo` errors). It blocks about 60 s on the first StartIO after a coreaudiod restart, and a StartIO that arrives while coreaudiod is still starting can wedge the device permanently. `deploy.sh` recovers from that by SIGKILLing the driver host and coreaudiod. In the VM this stall swallows the first `tone.sh` after every deploy, so play a short warm-up tone before measuring.
+2. No per-app gain. The driver only handles `WriteMix`, which is post-mix. Per-app gain needs per-client `ProcessOutput` plus client→PID→bundle-ID tracking (`TODO(task6)` in `PlugInInterface.c`).
+3. The app doesn't switch the system default output to AppFaders and back. `AppAudioMonitor` lists every regular app, not just apps playing audio. `host.PropertiesChanged` isn't implemented (`TODO(task9)`).
 
 Roadmap phases live in `docs/implementation-roadmap.md`. Phases 1–3 are marked done; Phase 4 (signed PKG, notarization) and Phase 5 (login item, hotkeys) haven't started.
 
 ## Conventions
 
-- Design specs and plans go in `docs/superpowers/{specs,plans}/`. That path is git-ignored by a global rule, so it needs `git add -f`.
+- Design specs and plans go in `docs/superpowers/{specs,plans}/` (git-ignored; not committed).
 - Tests use Swift Testing (`@Suite`/`@Test`/`#expect`). `AppState` is untested because it hard-depends on XPC and real hardware (`docs/future-integration-tests.md`).
 - Log subsystems are `com.fbreidenbach.appfaders` (app/Core), `.helper`, and `.driver`. In the driver, use `os_log`, never `print`.

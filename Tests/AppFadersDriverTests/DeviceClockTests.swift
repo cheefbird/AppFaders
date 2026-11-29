@@ -118,4 +118,15 @@ struct DeviceClockTests {
     #expect(stamp.sampleTime == 48000)
     #expect(stamp.hostTime == 2000 + ticks48k)
   }
+
+  // MARK: - C export
+
+  @Test
+  func `get zero timestamp tolerates null out pointers`() {
+    #expect(
+      driverGetZeroTimeStamp(
+        deviceID: 2, clientID: 0, outSampleTime: nil, outHostTime: nil, outSeed: nil
+      ) == noErr
+    )
+  }
 }

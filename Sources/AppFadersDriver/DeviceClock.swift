@@ -90,3 +90,21 @@ final class DeviceClock: Sendable {
     return ZeroTimeStamp(sampleTime: sampleTime, hostTime: hostTime, seed: currentSeed)
   }
 }
+
+// MARK: - C Interface Export
+
+/// called from PlugInInterface.c GetZeroTimeStamp on the real-time IO thread - no locks, no logging
+@_cdecl("AppFadersDriver_GetZeroTimeStamp")
+public func driverGetZeroTimeStamp(
+  deviceID: AudioObjectID,
+  clientID: UInt32,
+  outSampleTime: UnsafeMutablePointer<Float64>?,
+  outHostTime: UnsafeMutablePointer<UInt64>?,
+  outSeed: UnsafeMutablePointer<UInt64>?
+) -> OSStatus {
+  let stamp = DeviceClock.shared.zeroTimeStamp(now: mach_absolute_time())
+  outSampleTime?.pointee = stamp.sampleTime
+  outHostTime?.pointee = stamp.hostTime
+  outSeed?.pointee = stamp.seed
+  return noErr
+}

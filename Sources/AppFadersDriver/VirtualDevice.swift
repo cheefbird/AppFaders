@@ -539,6 +539,12 @@ final class VirtualDevice: @unchecked Sendable {
     os_log(.info, log: log, "device running: %{public}@", running ? "true" : "false")
   }
 
+  func getSampleRate() -> Float64 {
+    lock.lock()
+    defer { lock.unlock() }
+    return sampleRate
+  }
+
   func setSampleRate(_ rate: Float64) {
     lock.lock()
     sampleRate = rate

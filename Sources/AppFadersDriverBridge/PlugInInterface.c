@@ -81,6 +81,14 @@ extern OSStatus AppFadersDriver_SetPropertyData(
 extern OSStatus AppFadersDriver_StartIO(AudioObjectID inDeviceObjectID, UInt32 inClientID);
 extern OSStatus AppFadersDriver_StopIO(AudioObjectID inDeviceObjectID, UInt32 inClientID);
 
+// device clock - from DeviceClock.swift (real-time safe)
+extern OSStatus AppFadersDriver_GetZeroTimeStamp(
+    AudioObjectID inDeviceObjectID,
+    UInt32 inClientID,
+    Float64 *outSampleTime,
+    UInt64 *outHostTime,
+    UInt64 *outSeed);
+
 // IO processing - from PassthroughEngine.swift
 extern OSStatus AppFadersDriver_DoIOOperation(
     AudioObjectID inDeviceObjectID,
@@ -398,14 +406,8 @@ static OSStatus PlugIn_GetZeroTimeStamp(
     UInt64 *outHostTime,
     UInt64 *outSeed)
 {
-  // minimal impl - timestamps not critical for basic passthrough
-  if (outSampleTime)
-    *outSampleTime = 0;
-  if (outHostTime)
-    *outHostTime = 0;
-  if (outSeed)
-    *outSeed = 1;
-  return kAudioHardwareNoError;
+  return AppFadersDriver_GetZeroTimeStamp(
+      inDeviceObjectID, inClientID, outSampleTime, outHostTime, outSeed);
 }
 
 static OSStatus PlugIn_WillDoIOOperation(
