@@ -47,7 +47,9 @@ jobs:
   analyze-swift:
     name: Analyze (swift)
     needs: changes
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || needs.changes.outputs.swift == 'true'
+    # Swift extraction makes the build ~18 min on macOS, so skip it on PRs (they still get
+    # build + test in ci.yml); runs on pushes to main, the weekly schedule, and manually
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && needs.changes.outputs.swift == 'true')
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -73,7 +75,8 @@ jobs:
       with:
         languages: c-cpp
         build-mode: manual
-    - run: swift build --arch arm64
+    # the only C code is the HAL bridge; building just that target skips tracing all the Swift
+    - run: swift build --arch arm64 --target AppFadersDriverBridge
     - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
       with:
         category: "/language:c-cpp"
