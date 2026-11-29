@@ -60,11 +60,11 @@ AppFaders (menu bar, user)  ──XPC──►  AppFadersHelper (LaunchDaemon, r
 - **The XPC protocol is defined twice and must be kept identical by hand:** `Sources/AppFadersCore/HostProtocol.swift` (client side) and `Sources/AppFadersHelper/XPCProtocols.swift` (helper side).
 - **Driver layering:**
   - `AppFadersDriverBridge/PlugInInterface.c` implements the COM-style `AudioServerPlugInDriverInterface` vtable and the CFPlugIn factory.
-  - It forwards into Swift through `@_cdecl("AppFadersDriver_*")` functions spread across `DriverEntry`, `VirtualDevice`, `VirtualStream` and `PassthroughEngine`.
-  - Missing HAL constants are redeclared in Swift as private lets.
+  - It forwards into Swift through `@_cdecl("AppFadersDriver_*")` functions spread across `DriverEntry`, `VirtualDevice`, `VirtualStream`, `PassthroughEngine` and `DeviceClock`.
+  - Missing HAL constants are redeclared in Swift as private lets. Use the SDK constant whenever Swift imports it, and check every redeclared value against the SDK headers (`AudioServerPlugIn.h`, `AudioHardwareBase.h`). Two were wrong: WriteMix was `2` instead of `'rite'`, and `'clk#'` was treated as clock domain when it is `kAudioPlugInPropertyClockDeviceList`.
 - **Driver binary type:** the dynamic library is linked with `-Xlinker -bundle`, because CFPlugIn needs `MH_BUNDLE`. A plain dylib "loads" but none of its code runs.
 - **Driver bundle assembly:** the `BundleAssembler` plugin only creates the `.driver` skeleton and `Info.plist`. The install scripts then copy the dylib into `Contents/MacOS`, fix the install name, and codesign it.
-- **Real-time code:** `DoIOOperation` and the output IOProc run on real-time threads, so they never lock, allocate or log. They use lock-free structures (`AudioRingBuffer`, `LevelMeter`, `Synchronization.Atomic`). The driver's `HelperBridge` serves volumes from a cache that is refreshed off the IO thread.
+- **Real-time code:** `GetZeroTimeStamp` (`DeviceClock`), `DoIOOperation` and the output IOProc run on real-time threads, so they never lock, allocate or log. They use lock-free structures (`AudioRingBuffer`, `LevelMeter`, `Synchronization.Atomic`). The driver's `HelperBridge` serves volumes from a cache that is refreshed off the IO thread.
 - **No XPC during driver init:** XPC work at initialization blocks the load and leads to a 30 s "Not loading the driver plug-in" timeout. Defer it to a background queue.
 - **Host app:**
   - `AppDelegate` owns `MenuBarController`, an `NSStatusItem` plus `NSPanel` (deliberately not a SwiftUI popover, for focus behaviour) hosting SwiftUI views.
