@@ -1,0 +1,2 @@
+# resolve `# shellcheck source=` paths relative to the script being checked
+source-path=SCRIPTDIR

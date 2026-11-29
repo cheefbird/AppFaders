@@ -129,6 +129,16 @@ final class PassthroughEngine: @unchecked Sendable {
   private let ringBuffer = AudioRingBuffer()
   private let lock = NSLock()
 
+  #if DEBUG
+    /// output level meter, logged at 1 Hz while IO runs (debug builds only)
+    let meter = LevelMeter()
+    /// IO activity counters for the meter log: output IOProc callbacks and frames written in by
+    /// WriteMix
+    let outputCallbacks = Atomic<Int>(0)
+    let writeMixFrames = Atomic<Int>(0)
+    private var meterTimer: DispatchSourceTimer?
+  #endif
+
   private init() {
     os_log(.info, log: log, "PassthroughEngine created")
   }
@@ -201,6 +211,9 @@ final class PassthroughEngine: @unchecked Sendable {
     }
 
     isRunning = true
+    #if DEBUG
+      startMeterLogging()
+    #endif
     os_log(.info, log: log, "passthrough started")
 
     return noErr
@@ -237,6 +250,9 @@ final class PassthroughEngine: @unchecked Sendable {
     ioProcID = nil
     outputDeviceID = kAudioObjectUnknown
     isRunning = false
+    #if DEBUG
+      stopMeterLogging()
+    #endif
 
     os_log(.info, log: log, "passthrough stopped")
 
@@ -251,6 +267,9 @@ final class PassthroughEngine: @unchecked Sendable {
     // convert to float pointer (we use 32-bit float, stereo)
     let floatBuffer = buffer.assumingMemoryBound(to: Float.self)
     _ = ringBuffer.write(frames: floatBuffer, frameCount: Int(frameCount))
+    #if DEBUG
+      writeMixFrames.add(Int(frameCount), ordering: .relaxed)
+    #endif
   }
 
   /// returns true if passthrough is active
@@ -259,6 +278,38 @@ final class PassthroughEngine: @unchecked Sendable {
     defer { lock.unlock() }
     return isRunning
   }
+
+  #if DEBUG
+
+    // MARK: - Debug Metering
+
+    /// log the meter's maxima once per second on a non-RT queue (call with lock held)
+    private func startMeterLogging() {
+      // start each IO run from zero; otherwise the first line carries the previous run's tail
+      _ = meter.drain()
+      _ = outputCallbacks.exchange(0, ordering: .relaxed)
+      _ = writeMixFrames.exchange(0, ordering: .relaxed)
+      let timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
+      timer.schedule(deadline: .now() + 1, repeating: 1)
+      timer.setEventHandler { [self] in
+        let levels = meter.drain()
+        os_log(
+          .info, log: log, "meter rms=%.4f peak=%.4f outCallbacks=%ld writeMixFrames=%ld",
+          levels.rms, levels.peak,
+          outputCallbacks.exchange(0, ordering: .relaxed),
+          writeMixFrames.exchange(0, ordering: .relaxed)
+        )
+      }
+      timer.resume()
+      meterTimer = timer
+    }
+
+    /// stop the meter log timer (call with lock held)
+    private func stopMeterLogging() {
+      meterTimer?.cancel()
+      meterTimer = nil
+    }
+  #endif
 
   /// read audio from ring buffer into output buffer (called from output IOProc)
   /// this must be real-time safe
@@ -298,6 +349,11 @@ private func outputIOProc(
   // read from ring buffer into output
   _ = engine.readIntoOutputBuffer(floatBuffer, frameCount: Int(frameCount))
 
+  #if DEBUG
+    engine.outputCallbacks.add(1, ordering: .relaxed)
+    engine.meter.record(LevelMeter.measure(floatBuffer, count: Int(frameCount) * 2))
+  #endif
+
   return noErr
 }
 
@@ -315,11 +371,7 @@ public func driverDoIOOperation(
   ioSecondaryBuffer: UnsafeMutableRawPointer?
 ) -> OSStatus {
   // we only handle WriteMix operation (apps writing audio to our device)
-  guard operationID == kAudioServerPlugInIOOperationWriteMix else {
-    return noErr
-  }
-
-  guard let buffer = ioMainBuffer else {
+  guard operationID == kAudioServerPlugInIOOperationWriteMix, let buffer = ioMainBuffer else {
     return noErr
   }
 

@@ -10,6 +10,7 @@ let package = Package(
   products: [
     .executable(name: "AppFaders", targets: ["AppFaders"]),
     .executable(name: "AppFadersHelper", targets: ["AppFadersHelper"]),
+    .executable(name: "appfaders-ctl", targets: ["AppFadersCtl"]),
     .library(name: "AppFadersDriver", type: .dynamic, targets: ["AppFadersDriver"]),
     .library(name: "AppFadersCore", targets: ["AppFadersCore"]),
     .plugin(name: "BundleAssembler", targets: ["BundleAssembler"])
@@ -32,6 +33,10 @@ let package = Package(
     .executableTarget(
       name: "AppFadersHelper",
       dependencies: []
+    ),
+    .executableTarget(
+      name: "AppFadersCtl",
+      dependencies: ["AppFadersCore"]
     ),
     .target(
       name: "AppFadersDriverBridge",
@@ -64,6 +69,10 @@ let package = Package(
     .testTarget(
       name: "AppFadersDriverTests",
       dependencies: ["AppFadersDriver"]
+    ),
+    .testTarget(
+      name: "AppFadersCtlTests",
+      dependencies: ["AppFadersCtl"]
     ),
     .testTarget(
       name: "AppFadersTests",

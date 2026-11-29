@@ -120,6 +120,23 @@ public final class DriverBridge: @unchecked Sendable {
     }
   }
 
+  /// retrieves all stored per-app volumes from the helper
+  /// - Returns: bundle ID → volume level (0.0 - 1.0)
+  /// - Throws: DriverError if not connected or the XPC call fails
+  public func getAllVolumes() async throws -> [String: Float] {
+    let proxy = try getProxy()
+
+    return try await withCheckedThrowingContinuation { continuation in
+      proxy.getAllVolumes { volumes, error in
+        if let error {
+          continuation.resume(throwing: DriverError.remoteError(error.localizedDescription))
+        } else {
+          continuation.resume(returning: volumes)
+        }
+      }
+    }
+  }
+
   // MARK: - Private Helpers
 
   private func getProxy() throws -> AppFadersHostProtocol {

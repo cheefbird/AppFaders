@@ -31,8 +31,36 @@ jobs:
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+    # key on the runner's actual toolchain (Xcode's Swift), not .swift-version: a toolchain
+    # change must never reuse build products
+    - name: Toolchain fingerprint
+      id: toolchain
+      run: echo "hash=$(swift --version 2>&1 | shasum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+
+    # restore on every run; save only from main so PR runs don't churn the 10 GB cache quota
+    # (PR runs can still read main's caches)
+    - name: Restore .build
+      id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .build
+        key: spm-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.hash }}-${{ hashFiles('Package.resolved') }}-${{ hashFiles('Package.swift', 'Sources/**', 'Tests/**', 'Plugins/**', 'Resources/**') }}
+        restore-keys: |
+          spm-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.hash }}-${{ hashFiles('Package.resolved') }}-
+
     - name: Build
       run: swift build
 
     - name: Test
       run: swift test
+
+    - name: Build (release)
+      # catches DEBUG-only code (e.g. the driver level meter) that fails to compile out
+      run: swift build -c release
+
+    - name: Save .build
+      if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .build
+        key: ${{ steps.cache.outputs.cache-primary-key }}
