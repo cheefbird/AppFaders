@@ -5,6 +5,7 @@
 # Usage: Scripts/vm/tone.sh [seconds=3] [amplitude 0..1=0.5]
 
 set -euo pipefail
+# shellcheck source=common.sh
 source "$(dirname "$0")/common.sh"
 
 DEVICE="AppFaders"   # kAudioObjectPropertyName in Sources/AppFadersDriver/VirtualDevice.swift

@@ -6,6 +6,7 @@
 #   Scripts/vm/reset.sh --snapshot  # (re)take appfaders-dev-clean from the current appfaders-dev
 
 set -euo pipefail
+# shellcheck source=common.sh
 source "$(dirname "$0")/common.sh"
 
 stop_vm() {

@@ -36,3 +36,7 @@ jobs:
 
     - name: Test
       run: swift test
+
+    - name: Build (release)
+      # catches DEBUG-only code (e.g. the driver level meter) that fails to compile out
+      run: swift build -c release

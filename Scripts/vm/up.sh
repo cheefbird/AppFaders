@@ -5,6 +5,7 @@
 # Usage: Scripts/vm/up.sh
 
 set -euo pipefail
+# shellcheck source=common.sh
 source "$(dirname "$0")/common.sh"
 
 TIMEOUT=120

@@ -6,6 +6,7 @@
 # Usage: Scripts/vm/provision.sh
 
 set -euo pipefail
+# shellcheck source=common.sh
 source "$(dirname "$0")/common.sh"
 
 require_running

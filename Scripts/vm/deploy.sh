@@ -9,6 +9,7 @@
 # Usage: Scripts/vm/deploy.sh
 
 set -euo pipefail
+# shellcheck source=common.sh
 source "$(dirname "$0")/common.sh"
 
 GUEST_WORK="/Users/admin/appfaders-deploy"

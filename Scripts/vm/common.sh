@@ -2,6 +2,9 @@
 # common.sh — shared settings and helpers for the Scripts/vm/ tooling.
 # Source it: source "$(dirname "$0")/common.sh"
 
+# settings below are consumed by the scripts that source this file
+# shellcheck disable=SC2034
+
 VM="appfaders-dev"
 CLEAN="appfaders-dev-clean"
 REPO_HOST="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

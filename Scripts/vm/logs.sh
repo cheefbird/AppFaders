@@ -4,6 +4,7 @@
 # Usage: Scripts/vm/logs.sh [--last <window>]   # window as accepted by `log show`, default 1m
 
 set -euo pipefail
+# shellcheck source=common.sh
 source "$(dirname "$0")/common.sh"
 
 LAST="1m"
