@@ -8,7 +8,7 @@ AppFaders is a per-app volume mixer for macOS 26+ (Apple Silicon): a menu bar ap
 
 ```bash
 swift build                          # debug build (the driver needs DEBUG for its level meter)
-swift test                           # all suites (Swift Testing; CI runs exactly build + test on macos-26)
+swift test                           # all suites (Swift Testing)
 swift test --filter LevelMeter       # one suite (--filter is a regex over Module.Type/testName())
 swift test --filter "CtlCommandTests/.parses set with"   # one test; see exact IDs with --list-tests
                                      # (swiftformat rewrites test names to `raw identifiers`; a filter that
@@ -18,6 +18,12 @@ swift run AppFaders                  # menu bar app (needs the helper + driver i
 ```
 
 Toolchain: `.swift-version` pins Swift 6.4.2 for swiftly; `Package.swift` declares tools 6.2, platform macOS 26.
+
+CI (`.github/workflows/`):
+- `ci.yml` runs on macos-26 using the runner's Xcode Swift (it doesn't read `.swift-version`). It does a debug build, `swift test`, then a release build, which catches DEBUG-only code that fails to compile out.
+- `ci.yml` caches `.build`, keyed on the runner's `swift --version`. The cache is saved only from `main`.
+- `shellcheck.yml` lints `Scripts/**/*.sh` (with `.shellcheckrc`).
+- CodeQL is deliberately uncached, because it needs a full traced build.
 
 ### Driver/helper testing happens in a Tart VM, not on the host
 
@@ -32,9 +38,9 @@ Scripts/vm/reset.sh           # re-clone appfaders-dev from the appfaders-dev-cl
 tart exec appfaders-dev appfaders-ctl set com.apple.Music 0.5   # also: get <bundleID>, list
 ```
 
-- The VM image (`macos-tahoe-base`) has SIP disabled, passwordless sudo and sox. Ad-hoc signing (`codesign -s -`) is enough there; Developer ID signing only matters for Phase 4 packaging.
+- The base image (`macos-tahoe-base`) has SIP disabled and passwordless sudo. `provision.sh` adds sox, and it's already in the `appfaders-dev-clean` snapshot. Ad-hoc signing (`codesign -s -`) is enough there; Developer ID signing only matters for Phase 4 packaging.
 - `deploy.sh` streams artifacts over `tart exec` stdin on purpose. The VM's virtiofs share serves **stale content for files the host replaces** (new inode), which every rebuild does, so never install from `/Volumes/My Shared Files/appfaders`.
-- Debug driver builds log `meter rms=… peak=… outCallbacks=… writeMixFrames=…` once per second while IO runs. That line is how you verify audio flow without listening: `outCallbacks` counts output IOProc calls and `writeMixFrames` counts frames that clients wrote into the device.
+- Debug driver builds log `meter rms=… peak=… outCallbacks=… writeMixFrames=…` once per second while IO runs. That line is how you verify audio flow without listening: `outCallbacks` counts output IOProc calls and `writeMixFrames` counts frames that clients wrote into the device. No meter lines at all means passthrough never started. Check for `StartIO: PassthroughEngine.start() failed`, because `StartIO` still returns `noErr` in that case.
 - Don't make AppFaders the VM's default output (see Current state). `tone.sh` targets the device by name instead.
 - `Scripts/install-driver.sh` / `uninstall-driver.sh` install on the host itself. Use them only when the user asks for a real-speaker check.
 
