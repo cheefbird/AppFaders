@@ -29,7 +29,8 @@ fi
 
 STAGE=$(mktemp -d "${TMPDIR:-/tmp}/appfaders-stage.XXXXXX")
 trap 'rm -rf "$STAGE"' EXIT
-cp "$REPO_HOST/.build/debug/libAppFadersDriver.dylib" "$REPO_HOST/.build/debug/AppFadersHelper" "$STAGE/"
+cp "$REPO_HOST/.build/debug/libAppFadersDriver.dylib" "$REPO_HOST/.build/debug/AppFadersHelper" \
+  "$REPO_HOST/.build/debug/appfaders-ctl" "$STAGE/"
 cp -R "$BUNDLE_SRC" "$STAGE/AppFadersDriver.driver"
 cp "$REPO_HOST/Resources/com.fbreidenbach.appfaders.helper.plist" "$STAGE/"
 cp "$REPO_HOST/Scripts/vm/guest-install.sh" "$STAGE/"

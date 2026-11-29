@@ -7,7 +7,7 @@
 # reading them from the repo share: the VM's virtiofs share serves stale content
 # for files the host replaces (new inode), which is exactly what a rebuild does.
 #
-# Expects in $WORK: libAppFadersDriver.dylib, AppFadersHelper, AppFadersDriver.driver/,
+# Expects in $WORK: libAppFadersDriver.dylib, AppFadersHelper, appfaders-ctl, AppFadersDriver.driver/,
 # com.fbreidenbach.appfaders.helper.plist
 # Exit: 0 = RESULT: PASS, 1 = RESULT: FAIL
 
@@ -31,7 +31,7 @@ die() {
 
 # ─── Check staged artifacts ─────────────────────────────────────────
 
-for f in libAppFadersDriver.dylib "$HELPER" "$DRIVER/Contents/Info.plist" "$PLIST"; do
+for f in libAppFadersDriver.dylib "$HELPER" appfaders-ctl "$DRIVER/Contents/Info.plist" "$PLIST"; do
   [[ -e "$WORK/$f" ]] || die "staged artifact missing: $WORK/$f"
 done
 info "Staged artifacts present in $WORK"
@@ -68,6 +68,12 @@ for attempt in 1 2 3 4 5; do
   sleep 1
 done
 info "Helper installed and LaunchDaemon bootstrapped"
+
+# ─── appfaders-ctl ──────────────────────────────────────────────────
+
+sudo -n mkdir -p /usr/local/bin
+sudo -n install -m 755 "$WORK/appfaders-ctl" /usr/local/bin/appfaders-ctl
+info "appfaders-ctl installed to /usr/local/bin"
 
 # ─── Driver ─────────────────────────────────────────────────────────
 

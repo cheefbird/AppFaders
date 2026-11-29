@@ -135,6 +135,13 @@ struct DriverBridgeTests {
     }
   }
 
+  @Test("getAllVolumes throws helperNotRunning when not connected")
+  func getAllVolumesNotConnected() async {
+    await #expect(throws: DriverError.helperNotRunning) {
+      _ = try await DriverBridge().getAllVolumes()
+    }
+  }
+
   @Test("Connection state is managed correctly")
   func connectionState() async {
     let bridge = DriverBridge()
