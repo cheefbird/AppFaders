@@ -16,7 +16,7 @@ let package = Package(
     .plugin(name: "BundleAssembler", targets: ["BundleAssembler"])
   ],
   dependencies: [
-    .package(url: "https://github.com/sbooth/CAAudioHardware", from: "0.9.0")
+    .package(url: "https://github.com/sbooth/CAAudioHardware", from: "0.9.1")
   ],
   targets: [
     .target(
